@@ -9,6 +9,7 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import sys
 
 import config
 
@@ -20,8 +21,12 @@ def 읽기(경로):
         with open(경로, encoding="utf-8") as f:
             for 행 in csv.DictReader(f):
                 행들.append(행)
-    except:
-        return []
+    except FileNotFoundError:
+        print("파일을 찾을 수 없습니다: %s" % 경로)
+        sys.exit(1)
+    except UnicodeDecodeError:
+        print("파일을 UTF-8로 읽을 수 없습니다: %s" % 경로)
+        sys.exit(1)
     return 행들
 
 def 정제(행들, 설정):
