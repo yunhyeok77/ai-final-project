@@ -11,6 +11,11 @@
 import csv
 import sys
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib import font_manager
+
 import config
 
 
@@ -43,6 +48,39 @@ def _표_출력(제목, 딕셔너리, 단위문구):
     print(제목)
     for 분류 in sorted(딕셔너리, key=lambda k: -딕셔너리[k]):
         print("  %-12s %10s %s" % (분류, format(딕셔너리[분류], ","), 단위문구))
+
+def 그래프_저장(합계, 단위, 경로):
+    """분류별 합계를 막대그래프 PNG 이미지로 저장한다."""
+    if not 합계:
+        print("그래프: 그릴 데이터가 없습니다")
+        return
+
+    plt.rcParams["axes.unicode_minus"] = False
+    사용할_폰트 = None
+    for 폰트 in ("Malgun Gothic", "AppleGothic", "NanumGothic"):
+        if any(항목.name == 폰트 for 항목 in font_manager.fontManager.ttflist):
+            사용할_폰트 = 폰트
+            break
+    if 사용할_폰트:
+        plt.rcParams["font.family"] = 사용할_폰트
+    else:
+        print("경고: 한글 폰트를 찾을 수 없습니다")
+
+    분류들 = sorted(합계, key=lambda k: -합계[k])
+    값들 = [합계[분류] for 분류 in 분류들]
+    그림, 축 = plt.subplots()
+    막대들 = 축.bar(분류들, 값들)
+    축.set_title("분류별 합계")
+    축.set_ylabel(단위)
+    축.bar_label(막대들, labels=[format(값, ",") for 값 in 값들])
+    try:
+        그림.savefig(경로, dpi=150, bbox_inches="tight")
+    except (PermissionError, OSError) as 오류:
+        print("그래프 저장 오류: %s" % 오류)
+    else:
+        print("그래프 저장됨: %s" % 경로)
+    finally:
+        plt.close(그림)
 
 def 정제(행들, 설정):
     """쓸 수 없는 행을 걸러 내고 (날짜, 분류, 수치) 목록으로 바꾼다."""
@@ -102,6 +140,8 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: %.1f %s" % (전체합 / len(남김), 단위))
     else:
         print("전체 평균: 분석할 행이 없습니다")
+
+    그래프_저장(합계, 단위, 설정.get("그래프파일", "분류별_합계.png"))
 
 
 def 분류_요약하기(남김, 검색어, 설정):
