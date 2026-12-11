@@ -29,12 +29,20 @@ def 읽기(경로):
             for 행 in csv.DictReader(f):
                 행들.append(행)
     except FileNotFoundError:
-        print("파일을 찾을 수 없습니다: %s" % 경로)
-        sys.exit(1)
+        _실패("파일을 찾을 수 없습니다: %s", 경로)
     except UnicodeDecodeError:
-        print("파일을 UTF-8로 읽을 수 없습니다: %s" % 경로)
-        sys.exit(1)
+        _실패("파일을 UTF-8로 읽을 수 없습니다: %s", 경로)
     return 행들
+
+def _실패(메시지, 경로):
+    print(메시지 % 경로)
+    sys.exit(1)
+
+def _표_출력(제목, 딕셔너리, 단위문구):
+    print()
+    print(제목)
+    for 분류 in sorted(딕셔너리, key=lambda k: -딕셔너리[k]):
+        print("  %-12s %10s %s" % (분류, format(딕셔너리[분류], ","), 단위문구))
 
 def 정제(행들, 설정):
     """쓸 수 없는 행을 걸러 내고 (날짜, 분류, 수치) 목록으로 바꾼다."""
@@ -71,42 +79,26 @@ def 분석하고_출력하기(남김, 설정):
     """분류별 합계 · 건수 · 최댓값과 전체 평균을 화면에 찍는다."""
     단위 = 설정["단위"]
 
-    print()
-    print("[분류별 합계]")
     합계 = {}
+    건수 = {}
+    최대 = {}
     for 날짜, 분류, 값 in 남김:
         if 분류 not in 합계:
             합계[분류] = 0
-        합계[분류] = 합계[분류] + 값
-    for 분류 in sorted(합계, key=lambda k: -합계[k]):
-        print("  %-12s %10s %s" % (분류, format(합계[분류], ","), 단위))
-
-    print()
-    print("[분류별 건수]")
-    건수 = {}
-    for 날짜, 분류, 값 in 남김:
-        if 분류 not in 건수:
             건수[분류] = 0
-        건수[분류] = 건수[분류] + 1
-    for 분류 in sorted(건수, key=lambda k: -건수[k]):
-        print("  %-12s %10s 건" % (분류, format(건수[분류], ",")))
-
-    print()
-    print("[분류별 최댓값]")
-    최대 = {}
-    for 날짜, 분류, 값 in 남김:
-        if 분류 not in 최대:
             최대[분류] = 값
+        합계[분류] = 합계[분류] + 값
+        건수[분류] = 건수[분류] + 1
         if 값 > 최대[분류]:
             최대[분류] = 값
-    for 분류 in sorted(최대, key=lambda k: -최대[k]):
-        print("  %-12s %10s %s" % (분류, format(최대[분류], ","), 단위))
+
+    _표_출력("[분류별 합계]", 합계, 단위)
+    _표_출력("[분류별 건수]", 건수, "건")
+    _표_출력("[분류별 최댓값]", 최대, 단위)
 
     print()
     if len(남김) > 0:
-        전체합 = 0
-        for 날짜, 분류, 값 in 남김:
-            전체합 = 전체합 + 값
+        전체합 = sum(합계.values())
         print("전체 평균: %.1f %s" % (전체합 / len(남김), 단위))
     else:
         print("전체 평균: 분석할 행이 없습니다")
